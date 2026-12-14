@@ -1,6 +1,14 @@
 # 摸鱼星球
 
+[在线试玩](https://flyingfeather.github.io/playground/) · [发布分支](https://github.com/FlyingFeather/playground/tree/gh-pages)
+
+![游戏大厅](./preview.jpg)
+
 五款可单独访问的浏览器 3D 小游戏，采用 React、TypeScript、Three.js 和 cannon-es。图片和模型都随站点发布，无需运行后端。支持 WebGL 2 的浏览器可用键盘、鼠标或屏幕按钮游玩。
+
+## 更新线上版本
+
+当前站点由 GitHub Pages 从 `gh-pages` 分支根目录发布。`main` 存放源码。推送到 `main` 后，Publish Arcade 会构建并上传静态文件作为工作流产物。保持分支发布时，用 `npm run publish:pages` 构建并更新 `gh-pages`。切换到下述 GitHub Actions 发布模式后，推送 `main` 就能自动上线。
 
 ## 快速试玩与发布
 
