@@ -5,6 +5,7 @@ export type SceneGame = {
   tick: (dt: number) => void;
   action?: (action: string) => void;
   drag?: (dx: number, dy: number) => void;
+  hover?: (x: number, y: number) => void;
   tap?: (x: number, y: number) => void;
 };
 export type Status = {
@@ -17,12 +18,12 @@ export function stage(
   canvas: HTMLCanvasElement,
   update: (s: Status) => void,
   end: (score: number, details: string) => void,
-) {
-  const renderer = new T.WebGLRenderer({
+  renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
     powerPreference: "high-performance",
-  });
+  }),
+) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(52, 1, 0.06, 240);
   const sky = new T.HemisphereLight(0xfffaff, 0xc9bfdf, 1.85);

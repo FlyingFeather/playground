@@ -66,11 +66,13 @@ function Modal({
     </dialog>
   );
 }
+// Record indices are stable even when the two latest releases lead the shelf.
+const shelf = [...games.keys()].sort((a, b) => Number(b >= 5) - Number(a >= 5));
 function App() {
   const [url, setUrl] = useState(location.hash);
   const active = games.findIndex((g) => "#/" + g.id === url);
   const [page, setPage] = useState(0),
-    [index, feature] = useState(0),
+    [index, feature] = useState(shelf[0]),
     [info, setInfo] = useState(-1);
   const [profile, showProfile] = useState(false),
     [name, rename] = useState(() => read("name", "星球玩家"));
@@ -78,12 +80,10 @@ function App() {
     [full, setFull] = useState(false);
   const [likes, like] = useState(() => read<number[]>("likes", []));
   const [records, record] = useState(() => read<Result[]>("records", []));
-  const [best, setBest] = useState(() =>
-    read<number[]>(
-      "best",
-      games.map(() => -1),
-    ),
-  );
+  const [best, setBest] = useState(() => {
+    const saved = read<number[]>("best", []);
+    return games.map((_, i) => saved[i] ?? -1);
+  });
   const [recent, setRecent] = useState<number[]>([]);
   const [error, setError] = useState("");
   const game = games[index];
@@ -167,7 +167,7 @@ function App() {
             className="logo"
             onClick={() => {
               setPage(0);
-              feature(0);
+              feature(shelf[0]);
             }}
           >
             <img src={image("./logo.svg")} alt="" />
@@ -242,14 +242,17 @@ function App() {
                 </div>
               </div>
               <div className="dots">
-                {games.map((g, i) => (
-                  <button
-                    key={g.id}
-                    aria-label={"推荐 " + g.name}
-                    aria-pressed={index === i}
-                    onClick={() => feature(i)}
-                  />
-                ))}
+                {shelf.map((i) => {
+                  const g = games[i];
+                  return (
+                    <button
+                      key={g.id}
+                      aria-label={"推荐 " + g.name}
+                      aria-pressed={index === i}
+                      onClick={() => feature(i)}
+                    />
+                  );
+                })}
               </div>
               <div className="arrows">
                 {[-1, 1].map((d) => (
@@ -257,7 +260,14 @@ function App() {
                     key={d}
                     className="circle"
                     aria-label={d < 0 ? "上一款" : "下一款"}
-                    onClick={() => feature((index + d + 5) % 5)}
+                    onClick={() =>
+                      feature(
+                        shelf[
+                          (shelf.indexOf(index) + d + shelf.length) %
+                            shelf.length
+                        ],
+                      )
+                    }
                   >
                     {d < 0 ? <ChevronLeft /> : <ChevronRight />}
                   </button>
@@ -267,53 +277,56 @@ function App() {
             <div className="heading">
               <h2>
                 <LayoutGrid fill="currentColor" />
-                全部游戏<span>5</span>
+                全部游戏<span>{games.length}</span>
               </h2>
               <button
                 className="random"
-                onClick={() => play(Math.floor(Math.random() * 5))}
+                onClick={() => play(Math.floor(Math.random() * games.length))}
               >
                 <Shuffle />
                 随机玩一个
               </button>
             </div>
             <div className="cards">
-              {games.map((g, i) => (
-                <article key={g.id}>
-                  <button className="card" onClick={() => play(i)}>
-                    <div className="art">
-                      {thumb(i)}
-                      <span>
-                        <Play fill="currentColor" />
-                      </span>
-                    </div>
-                    <div className="caption">
-                      <strong>{g.name}</strong>
-                      <small>
-                        <i style={{ background: g.color }} />
-                        {g.type}
-                        <b /> <Clock3 />
-                        {g.time}
-                      </small>
-                    </div>
-                  </button>
-                  <button
-                    className="circle like"
-                    aria-label={"收藏" + g.name}
-                    aria-pressed={likes.includes(i)}
-                    onClick={() => {
-                      const next = likes.includes(i)
-                        ? likes.filter((j) => j !== i)
-                        : [...likes, i];
-                      like(next);
-                      save("likes", next);
-                      sound(780);
-                    }}
-                  >
-                    <Heart />
-                  </button>
-                </article>
-              ))}
+              {shelf.map((i) => {
+                const g = games[i];
+                return (
+                  <article key={g.id}>
+                    <button className="card" onClick={() => play(i)}>
+                      <div className="art">
+                        {thumb(i)}
+                        <span>
+                          <Play fill="currentColor" />
+                        </span>
+                      </div>
+                      <div className="caption">
+                        <strong>{g.name}</strong>
+                        <small>
+                          <i style={{ background: g.color }} />
+                          {g.type}
+                          <b /> <Clock3 />
+                          {g.time}
+                        </small>
+                      </div>
+                    </button>
+                    <button
+                      className="circle like"
+                      aria-label={"收藏" + g.name}
+                      aria-pressed={likes.includes(i)}
+                      onClick={() => {
+                        const next = likes.includes(i)
+                          ? likes.filter((j) => j !== i)
+                          : [...likes, i];
+                        like(next);
+                        save("likes", next);
+                        sound(780);
+                      }}
+                    >
+                      <Heart />
+                    </button>
+                  </article>
+                );
+              })}
             </div>
           </>
         ) : (
@@ -325,7 +338,10 @@ function App() {
               </h2>
               <small>
                 {page === 1
-                  ? achievements.filter(Boolean).length + " / 5 已解锁"
+                  ? achievements.filter(Boolean).length +
+                    " / " +
+                    games.length +
+                    " 已解锁"
                   : "本机最近 100 局"}
               </small>
             </div>

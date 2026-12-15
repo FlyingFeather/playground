@@ -11,15 +11,18 @@ page.on("console", (m) => {
   if (m.type() === "error") console.warn(m.text());
 });
 for (const id of process.argv.slice(2)) {
+  const mobile = id === "mobile" || id.endsWith("-mobile");
   await page.setViewportSize({
-    width: id === "mobile" ? 390 : id === "home" ? 1366 : 960,
-    height: id === "mobile" ? 844 : id === "home" ? 820 : 620,
+    width: mobile ? 390 : id === "home" ? 1366 : 960,
+    height: mobile ? 844 : id === "home" ? 820 : 620,
   });
   await page.goto(
     "http://127.0.0.1:" +
       server.httpServer.address().port +
       "/" +
-      (id === "home" || id === "mobile" ? "" : "#/" + id),
+      (id === "home" || id === "mobile"
+        ? ""
+        : "#/" + id.replace("-mobile", "")),
   );
   await page.waitForTimeout(1800);
   await page.screenshot({ path: "/tmp/view-" + id + ".jpg", quality: 80 });

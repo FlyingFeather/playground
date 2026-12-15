@@ -795,3 +795,8 @@ progress {
     animation: none !important;
   }
 }
+.hero.city h1,
+.hero.demolition h1 {
+  font-weight: 800;
+  -webkit-text-stroke: 0;
+}

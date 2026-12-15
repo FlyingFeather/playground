@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./",
     "preview": "vite preview",
-    "test": "node tests/smoke.mjs",
+    "test": "node tests/simulation.mjs && node tests/smoke.mjs",
     "portable": "node scripts/portable.mjs",
     "publish:pages": "npm run build && node scripts/pages.mjs"
   },

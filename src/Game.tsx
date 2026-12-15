@@ -10,6 +10,19 @@ import {
   ChevronRight,
   Home,
   Trophy,
+  Route,
+  Building2,
+  Trees,
+  Eraser,
+  Undo2,
+  SunMoon,
+  Check,
+  Hammer,
+  ArrowRight,
+  Focus,
+  ZoomIn,
+  ZoomOut,
+  RotateCw,
 } from "lucide-react";
 import { games, sound, type Result } from "./data";
 import { stage, type SceneGame, type Stage, type Status } from "./engine";
@@ -33,6 +46,8 @@ const factories = [
   () => import("./planet"),
   () => import("./race"),
   () => import("./store"),
+  () => import("./city"),
+  () => import("./demolition"),
 ];
 type Props = {
   index: number;
@@ -85,12 +100,24 @@ export default function Game({ index, volume, finish, exit, badge }: Props) {
       if (stopped.current) return;
       pointer = e.pointerId;
       el.setPointerCapture(pointer);
+      instance.current?.hover?.(
+        (2 * e.clientX) / el.clientWidth - 1,
+        1 - (2 * e.clientY) / el.clientHeight,
+      );
       x = e.clientX;
       y = e.clientY;
       travel = 0;
     }
     function move(e: PointerEvent) {
-      if (pointer !== e.pointerId || stopped.current) return;
+      if (stopped.current) return;
+      if (pointer !== e.pointerId) {
+        if (pointer === undefined)
+          instance.current?.hover?.(
+            (2 * e.clientX) / el.clientWidth - 1,
+            1 - (2 * e.clientY) / el.clientHeight,
+          );
+        return;
+      }
       travel += Math.hypot(e.clientX - x, e.clientY - y);
       instance.current?.drag?.(e.clientX - x, e.clientY - y);
       x = e.clientX;
@@ -171,6 +198,9 @@ export default function Game({ index, volume, finish, exit, badge }: Props) {
     el.onpointermove = move;
     el.onpointerup = up;
     el.onpointercancel = () => (pointer = undefined);
+    el.onpointerleave = () => {
+      if (pointer === undefined) instance.current?.hover?.(10, 10);
+    };
     return () => {
       disposed = true;
       stopped.current = true;
@@ -221,7 +251,104 @@ export default function Game({ index, volume, finish, exit, badge }: Props) {
       {mode === "play" && (
         <>
           <div className="hint">{status.hint}</div>
-          {index === 2 ? (
+          {meta.id === "city" ? (
+            <>
+              <aside className="camera-tools">
+                {(
+                  [
+                    [ZoomIn, "放大", "in"],
+                    [ZoomOut, "缩小", "out"],
+                    [Focus, "还原视角", "reset"],
+                    [SunMoon, "昼夜切换", "light"],
+                  ] as const
+                ).map(([Icon, label, key]) => (
+                  <button
+                    key={key}
+                    title={label}
+                    aria-label={label}
+                    onClick={() => act(key)}
+                  >
+                    <Icon />
+                  </button>
+                ))}
+              </aside>
+              <div className="dock">
+                {(
+                  [
+                    ["道路", Route],
+                    ["住宅", Home],
+                    ["商厦", Building2],
+                    ["公园", Trees],
+                    ["拆除", Eraser],
+                  ] as const
+                ).map(([label, Icon], i) => (
+                  <button
+                    key={i}
+                    aria-pressed={tool === i}
+                    onClick={() => {
+                      choose(i);
+                      act(String(i));
+                    }}
+                  >
+                    <Icon />
+                    {label}
+                  </button>
+                ))}
+                <button onClick={() => act("undo")} disabled={!status.phase}>
+                  <Undo2 />
+                  撤销
+                </button>
+                <button className="finish" onClick={() => act("end")}>
+                  <Check />
+                  完成
+                </button>
+              </div>
+            </>
+          ) : meta.id === "demolition" ? (
+            <div className="dock wreck">
+              {status.phase === 0 && (
+                <>
+                  <button
+                    onClick={() => act("rotate-left")}
+                    aria-label="向左旋转"
+                  >
+                    <RotateCcw />
+                  </button>
+                  <button className="finish" onClick={() => act("action")}>
+                    <Hammer />
+                    挥锤
+                  </button>
+                  <button
+                    onClick={() => act("rotate-right")}
+                    aria-label="向右旋转"
+                  >
+                    <RotateCw />
+                  </button>
+                </>
+              )}
+              {status.phase === 1 && <span>正在拆除…</span>}
+              {(status.phase ?? 0) >= 2 && (
+                <>
+                  <button onClick={() => act("retry")}>
+                    <RotateCcw />
+                    重试本关
+                  </button>
+                  {(status.phase ?? 0) >= 4 && (
+                    <button onClick={() => act("action")}>
+                      <Hammer />
+                      挥锤
+                    </button>
+                  )}
+                  <button className="finish" onClick={() => act("next")}>
+                    {status.phase === 2 || status.phase === 4
+                      ? "下一关"
+                      : "结算"}
+                    <ArrowRight />
+                  </button>
+                </>
+              )}
+            </div>
+          ) : index === 2 ? (
             <div className="choices">
               {["松树", "房屋", "风车", "铲子"].map((label, i) => (
                 <button
